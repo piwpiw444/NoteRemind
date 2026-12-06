@@ -1,0 +1,17 @@
+{
+  "name": "NoteRemind - Catatan & Pengingat",
+  "short_name": "NoteRemind",
+  "description": "Catatan dan pengingat harian dengan alarm dan kalender.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#e8e6f5",
+  "theme_color": "#7c83ff",
+  "lang": "id",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

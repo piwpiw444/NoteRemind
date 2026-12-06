@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>NoteRemind - Notebook & Pengingat Sederhana</title>
+    <meta name="theme-color" content="#7c83ff">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Caveat:wght@500;700&display=swap">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="themes.css">
+    <script>try{var __s=JSON.parse(localStorage.getItem("noteremind_settings")||"{}");if(__s&&__s.theme)document.documentElement.dataset.theme=__s.theme;}catch(e){}</script>
+</head>
+<body>
+    <div id="splash"><div class="logo">🔔</div><b>NoteRemind</b></div>
+    <div class="scene" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span></div>
+    <div id="toasts" aria-live="assertive"></div>
+
+    <div class="container">
+        <header>
+            <h1>NoteRemind</h1>
+            <p>Catatan &amp; Pengingat Harian</p>
+            <button type="button" id="enableBtn" class="btn-pill">🔔 Aktifkan notifikasi &amp; suara</button>
+            <button type="button" id="settingsBtn" class="btn-pill" aria-haspopup="dialog">🎨 Tema &amp; pengaturan</button>
+            <button type="button" id="installBtn" class="btn-pill" hidden>⬇ Instal aplikasi</button>
+        </header>
+
+        <nav class="nav" aria-label="Menu utama">
+            <button data-view="notes" class="on">Catatan</button>
+            <button data-view="dash">Dashboard</button>
+            <button data-view="cal">Kalender</button>
+            <button data-view="docs">My Notes</button>
+        </nav>
+
+        <!-- ===== CATATAN ===== -->
+        <div id="view-notes" class="view">
+            <section class="form-card tilt">
+                <form id="noteForm">
+                    <div class="form-group">
+                        <label for="title">Judul Catatan / Tugas</label>
+                        <div class="title-row">
+                            <button type="button" id="emojiBtn" class="emoji-btn empty" aria-label="Pilih emoji untuk judul" title="Pilih emoji">🙂</button>
+                            <input type="text" id="title" placeholder="Contoh: Kumpulkan tugas kuliah" required>
+                        </div>
+                        <input type="hidden" id="noteEmoji"><input type="hidden" id="noteColor">
+                    </div>
+                    <div class="form-group">
+                        <label for="content">Isi Catatan</label>
+                        <textarea id="content" rows="3" placeholder="Tulis detail catatan di sini..." required></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="reminderDate">Tanggal &amp; Jam Pengingat (Opsional)</label>
+                            <input type="datetime-local" id="reminderDate">
+                        </div>
+                        <div class="form-group">
+                            <label for="repeat">Ulangi Pengingat</label>
+                            <select id="repeat">
+                                <option value="none">Tidak berulang</option>
+                                <option value="daily">Setiap hari</option>
+                                <option value="weekly">Setiap minggu</option>
+                                <option value="monthly">Setiap bulan</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="category">Kategori</label>
+                            <select id="category"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="priority">Prioritas</label>
+                            <select id="priority">
+                                <option value="low">Rendah</option>
+                                <option value="medium" selected>Sedang</option>
+                                <option value="high">Tinggi</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label id="colorLbl">Warna kartu</label>
+                            <div class="swatches" id="colorPick" role="radiogroup" aria-labelledby="colorLbl"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="alarm">Suara alarm</label>
+                            <div class="sound-row"><select id="alarm"></select><button type="button" class="btn-pill" id="alarmTest" aria-label="Dengarkan suara alarm" title="Dengarkan">▶</button></div>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" id="submitBtn" class="btn-primary">+ Simpan Catatan</button>
+                        <button type="button" id="cancelEdit" class="btn-pill" hidden>Batal</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="toolbar">
+                <input type="text" id="searchInput" placeholder="Cari catatan...">
+                <select id="filterStatus" aria-label="Filter status">
+                    <option value="all">Semua status</option>
+                    <option value="active">Belum Selesai</option>
+                    <option value="completed">Selesai</option>
+                    <option value="overdue">Terlewat</option>
+                </select>
+                <select id="filterCat" aria-label="Filter kategori"></select>
+                <select id="sortBy" aria-label="Urutkan">
+                    <option value="newest">Terbaru</option>
+                    <option value="oldest">Terlama</option>
+                    <option value="priority">Prioritas tertinggi</option>
+                    <option value="reminder">Pengingat terdekat</option>
+                </select>
+            </section>
+            <section id="notesList" class="notes-grid"></section>
+        </div>
+
+        <!-- ===== DASHBOARD ===== -->
+        <div id="view-dash" class="view" hidden>
+            <section class="panel dash-hero" id="dashHero" aria-live="polite"></section>
+            <section class="panel motiv" id="motiv" aria-label="Motivasi harian"></section>
+            <div class="stats" id="stats"></div>
+            <div class="dash-row">
+                <div class="panel ring-wrap">
+                    <h3>Progres tugas</h3>
+                    <div class="ring" id="ring"><span id="ringTxt">0%</span></div>
+                    <small class="muted" id="ringSub"></small>
+                </div>
+                <div class="panel">
+                    <h3>Aktivitas 7 hari terakhir</h3>
+                    <div class="chart" id="chart"></div>
+                    <div class="legend"><span>🟣 Catatan dibuat</span><span>🟢 Tugas selesai</span></div>
+                </div>
+            </div>
+            <div class="panel" id="catProgPanel">
+                <h3>Progres per kategori</h3>
+                <div id="catProg"></div>
+            </div>
+            <div class="panel">
+                <h3>Cadangkan &amp; pulihkan data</h3>
+                <p class="muted" style="margin-bottom:14px">Backup lengkap menyimpan catatan, dokumen My Notes (format teks, gambar, folder, stiker &amp; dekorasi), serta tema dan dekorasi kalender. Saat dipulihkan, data yang sudah ada tidak ditimpa: isi backup hanya digabungkan.</p>
+                <div class="backup">
+                    <button class="btn-pill btn-strong" id="expFull">💾 Backup lengkap</button>
+                    <button class="btn-pill" id="expJson">Export catatan (JSON)</button>
+                    <button class="btn-pill" id="expCsv">Export CSV</button>
+                    <button class="btn-pill" id="impBtn">Pulihkan / Import JSON</button>
+                    <input type="file" id="impFile" accept=".json,application/json" hidden>
+                </div>
+                <p class="muted" id="lastBackup" style="margin-top:12px"></p>
+                <p class="muted" id="backupMsg" role="status" style="margin-top:6px"></p>
+            </div>
+        </div>
+
+        <!-- ===== KALENDER ===== -->
+        <div id="view-cal" class="view" hidden>
+            <div class="panel cal-wrap" id="calWrap" data-cal="auto">
+                <div class="cal-head">
+                    <button class="btn-pill" id="calPrev" aria-label="Sebelumnya">‹</button>
+                    <h3 id="calTitle"></h3>
+                    <button class="btn-pill" id="calNext" aria-label="Berikutnya">›</button>
+                    <div class="seg">
+                        <button class="btn-pill on" data-mode="month">Bulanan</button>
+                        <button class="btn-pill" data-mode="week">Mingguan</button>
+                    </div>
+                    <select id="calTheme" class="cal-theme" aria-label="Tema kalender"></select>
+                </div>
+                <div class="cal-grid" id="calGrid"></div>
+                <div class="cal-legend" id="calLegend" aria-label="Warna kategori"></div>
+            </div>
+            <div class="panel">
+                <h3 id="calDay"></h3>
+                <div id="calBanners"></div>
+                <div id="calList"></div>
+                <button class="btn-primary" id="calAdd" style="margin-top:6px">+ Tambah catatan di tanggal ini</button>
+            </div>
+            <div class="panel" id="calDeco"></div>
+        </div>
+
+        <!-- ===== MY NOTES (Rich Text Editor) ===== -->
+        <div id="view-docs" class="view" hidden>
+            <div id="docList">
+                <div class="panel">
+                    <h3>Dokumen baru</h3>
+                    <div class="tpl" id="tplRow"></div>
+                </div>
+                <div class="toolbar">
+                    <input type="text" id="docSearch" placeholder="Cari dokumen...">
+                    <button class="btn-pill" id="addFolder">+ Folder</button>
+                    <button class="btn-pill" id="delFolder" hidden>Hapus folder</button>
+                </div>
+                <div class="folders" id="folderRow"></div>
+                <section class="notes-grid" id="docGrid"></section>
+            </div>
+
+            <div id="docEdit" hidden>
+                <div class="doc-top">
+                    <button class="btn-pill" id="docBack">‹ Kembali</button>
+                    <input type="text" id="docTitle" placeholder="Judul dokumen" aria-label="Judul dokumen">
+                    <select id="docFolder" aria-label="Folder"></select>
+                    <button class="btn-pill" id="docPdf">Export PDF</button>
+                </div>
+                <div class="rt-bar" id="rtBar">
+                    <select id="fFont" aria-label="Jenis font"></select>
+                    <select id="fSize" aria-label="Ukuran font"></select>
+                    <span class="sep"></span>
+                    <button class="tb" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+                    <button class="tb" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+                    <button class="tb" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+                    <button class="tb" data-cmd="strikeThrough" title="Coret"><s>S</s></button>
+                    <span class="sep"></span>
+                    <label class="tb clr" title="Warna teks">A<input type="color" id="fColor" value="#2b2750"></label>
+                    <label class="tb clr hl" title="Highlight">▮<input type="color" id="fHi" value="#ffe2a0"></label>
+                    <label class="tb clr pg" title="Warna halaman">▢<input type="color" id="fBg" value="#ffffff"></label>
+                    <span class="sep"></span>
+                    <button class="tb" data-cmd="justifyLeft" title="Rata kiri">⬱</button>
+                    <button class="tb" data-cmd="justifyCenter" title="Tengah">☰</button>
+                    <button class="tb" data-cmd="justifyRight" title="Rata kanan">⬲</button>
+                    <button class="tb" data-cmd="justifyFull" title="Justify">☷</button>
+                    <span class="sep"></span>
+                    <button class="tb" data-block="H1" title="Heading">H1</button>
+                    <button class="tb" data-block="H2" title="Subheading">H2</button>
+                    <button class="tb" data-block="P" title="Paragraf">¶</button>
+                    <button class="tb" data-cmd="insertUnorderedList" title="Bullet list">• ≡</button>
+                    <button class="tb" data-cmd="insertOrderedList" title="Numbered list">1. ≡</button>
+                    <span class="sep"></span>
+                    <button class="tb" id="fImg" title="Sisipkan gambar">🖼</button>
+                    <input type="file" id="imgFile" accept="image/*" hidden>
+                    <button class="tb" id="bEmoji" title="Emoji">😊</button>
+                    <button class="tb" id="bDeco" title="Stiker &amp; dekorasi">✨</button>
+                    <span class="sep"></span>
+                    <button class="tb" data-cmd="undo" title="Undo">↶</button>
+                    <button class="tb" data-cmd="redo" title="Redo">↷</button>
+                </div>
+                <div class="dock" id="dock" hidden><div class="dock-tabs" id="dockTabs"></div><div id="dockBody"></div></div>
+                <div class="item-bar" id="itemBar" hidden>
+                    <label>Ukuran <input type="range" id="rSize" min="4" max="100"></label>
+                    <label>Putar <input type="range" id="rRot" min="-180" max="180"></label>
+                    <button class="btn-pill" id="iDup">Duplikat</button>
+                    <button class="btn-pill" id="iFront">Ke depan</button>
+                    <button class="btn-pill" id="iDel">Hapus</button>
+                </div>
+                <input type="file" id="stkFile" accept="image/*" hidden>
+                <div class="paper-wrap"><div class="stage" id="stage"><div id="editor" class="paper" contenteditable="true" spellcheck="true"></div><div class="deco" id="deco"></div></div></div>
+                <div class="doc-status"><span id="wc">0 kata • 0 karakter</span><span id="saveSt">Tersimpan</span></div>
+            </div>
+        </div>
+    </div>
+
+    <dialog id="settingsDlg" class="dlg" aria-label="Tema dan pengaturan"><div class="dlg-in" id="settingsBody"></div></dialog>
+
+    <script src="personalize.js"></script>
+    <script src="script.js"></script>
+    <script src="features.js"></script>
+    <script src="docs.js"></script>
+    <script src="stickers.js"></script>
+    <script src="extras.js"></script>
+</body>
+</html>
